@@ -7,8 +7,8 @@ const PLACEHOLDER_IBAN = 'BA39 0000 0000 0000 0000';
 /** IBAN u grupama po 4 znaka, kako ga ljudi prepisuju. */
 export const formatIban = (iban: string) => iban.replace(/\s+/g, '').toUpperCase().replace(/(.{4})(?=.)/g, '$1 ');
 
-export function getBank(): BankAccount & { configured: boolean; updatedAt: string | null } {
-  const fromDb = read((db) => db.bank);
+export async function getBank(fresh = false): Promise<BankAccount & { configured: boolean; updatedAt: string | null }> {
+  const fromDb = await read((db) => db.bank, { fresh });
   if (fromDb) return { ...fromDb, iban: formatIban(fromDb.iban), configured: true };
   const env = bankDetails();
   return { ...env, configured: env.iban !== PLACEHOLDER_IBAN, updatedAt: null };
@@ -24,14 +24,14 @@ export function validIban(raw: string): boolean {
   return rem === 1;
 }
 
-export function saveBank(get: (k: string) => unknown): 'ok' | 'bank_invalid' {
+export async function saveBank(get: (k: string) => unknown): Promise<'ok' | 'bank_invalid'> {
   const val = (k: string, max: number) => String(get(k) ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
   const holder = val('holder', 120);
   const name = val('bankName', 120);
   const iban = val('iban', 50).replace(/\s+/g, '').toUpperCase();
   const swift = val('swift', 20).replace(/\s+/g, '').toUpperCase();
   if (!holder || !name || !validIban(iban) || !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(swift)) return 'bank_invalid';
-  tx((db) => {
+  await tx((db) => {
     db.bank = { holder, name, iban, swift, updatedAt: new Date().toISOString() };
   });
   return 'ok';

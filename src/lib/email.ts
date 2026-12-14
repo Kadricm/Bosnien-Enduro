@@ -60,7 +60,7 @@ export async function mailBankInstructions(b: Booking, dep: { start: string; end
   if (!b.contact.email) return; // manuelle Buchung ohne E-Mail
   const lang = langOf(b);
   const M = t(lang).mail;
-  const bank = getBank();
+  const bank = await getBank();
   await safeSend(
     b.contact.email,
     M.bankSubject(b.ref),

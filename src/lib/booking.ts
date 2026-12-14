@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { bikeModels, MAX_PERSONS, settings } from '../data/seed';
-import { getPricing } from './prices';
+import { applyOverrides, getPricing, type Pricing } from './prices';
 import { availability } from './availability';
 import { findBooking, loads, nextRef, tx, read, type Booking, type Contact, type Participant } from './db';
 import { quote, type Quote } from './pricing';
@@ -30,9 +30,9 @@ export interface ParsedRequest {
 }
 
 /** Validiert nur das, was für Preis/Verfügbarkeit nötig ist (für /api/quote). */
-export function parseQuoteInput(body: any) {
+export async function parseQuoteInput(body: any) {
   const E = t(toLang(body?.lang)).err;
-  const tour = getPricing().tours.find((t) => t.id === Number(body?.tourId));
+  const tour = (await getPricing()).tours.find((t) => t.id === Number(body?.tourId));
   if (!tour) throw new BookingError(E.chooseTour);
   const riders = Array.isArray(body?.participants) ? body.participants : [];
   if (riders.length < 1 || riders.length > MAX_PERSONS) throw new BookingError(E.count);
@@ -46,8 +46,8 @@ export function parseQuoteInput(body: any) {
   return { tour, participants, singleRooms, transfer };
 }
 
-export function parseBookingRequest(body: any): ParsedRequest {
-  const { tour, singleRooms, transfer } = parseQuoteInput(body);
+export async function parseBookingRequest(body: any): Promise<ParsedRequest> {
+  const { tour, singleRooms, transfer } = await parseQuoteInput(body);
   const locale = toLang(body?.lang);
   const E = t(locale).err;
   const departureCode = str(body?.departureCode, 10);
@@ -101,14 +101,13 @@ export function parseBookingRequest(body: any): ParsedRequest {
   };
 }
 
-export function computeQuote(req: Pick<ParsedRequest, 'tourId' | 'participants' | 'singleRooms' | 'transfer' | 'locale'>): Quote {
-  const p = getPricing();
+export function computeQuote(req: Pick<ParsedRequest, 'tourId' | 'participants' | 'singleRooms' | 'transfer' | 'locale'>, p: Pricing): Quote {
   const tour = p.tours.find((t) => t.id === req.tourId)!;
   return quote({ tour, riders: req.participants, singleRooms: req.singleRooms, transfer: req.transfer }, p.settings, req.locale);
 }
 
 /** Legt die Buchung als Reservierung (Hold) an. Preis + Kapazität werden hier am Server geprüft. */
-export function createBooking(req: ParsedRequest): Booking {
+export async function createBooking(req: ParsedRequest): Promise<Booking> {
   const E = t(req.locale).err;
   if (req.paymentMethod === 'card' && cardProvider() === 'off')
     throw new BookingError(E.cardOff);
@@ -147,7 +146,7 @@ export function createBooking(req: ParsedRequest): Booking {
       transfer: req.transfer,
       notes: req.notes,
       source: req.source,
-      quote: computeQuote(req),
+      quote: computeQuote(req, applyOverrides(db.prices)), // Preise aus demselben Stand wie die Kapazität
       paymentMethod: req.paymentMethod,
       locale: req.locale,
       paymentStatus: 'unpaid',
@@ -168,7 +167,7 @@ export function createBooking(req: ParsedRequest): Booking {
  * Zahlung verbuchen. Idempotent: dieselbe providerRef wird nur einmal verarbeitet.
  * Gibt { booking, firstTime } zurück, damit Mails nur einmal verschickt werden.
  */
-export function markPaid(ref: string, providerRef: string, amount: number, source: string) {
+export async function markPaid(ref: string, providerRef: string, amount: number, source: string) {
   return tx((db) => {
     const b = findBooking(db, ref);
     if (!b) throw new BookingError('Buchung nicht gefunden.', 'not_found');
@@ -207,6 +206,6 @@ export function markPaid(ref: string, providerRef: string, amount: number, sourc
   });
 }
 
-export function getBooking(ref: string, token: string) {
-  return read((db) => findBooking(db, ref, token));
+export async function getBooking(ref: string, token: string) {
+  return read((db) => findBooking(db, ref, token), { fresh: true });
 }

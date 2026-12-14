@@ -18,7 +18,7 @@ const p = prefix(lang);
 const ref = Astro.url.searchParams.get('ref') ?? '';
 const token = Astro.url.searchParams.get('token') ?? '';
 const failed = Astro.url.searchParams.has('failed');
-const b = getBooking(ref, token);
+const b = await getBooking(ref, token);
 if (!b) return new Response(t(lang).err.notFound, { status: 404 });
 const q = `ref=${encodeURIComponent(ref)}&token=${token}`;
 if (b.paymentStatus === 'paid') return Astro.redirect(`${p}/buchen/bestaetigung?${q}`);

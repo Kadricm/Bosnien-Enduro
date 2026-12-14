@@ -8,8 +8,8 @@ export const POST: APIRoute = async ({ request }) => {
   let body: any = null;
   try {
     body = await request.json();
-    const { tour, participants, singleRooms, transfer } = parseQuoteInput(body);
-    return Response.json(quote({ tour, riders: participants, singleRooms, transfer }, getPricing().settings, toLang(body?.lang)));
+    const { tour, participants, singleRooms, transfer } = await parseQuoteInput(body);
+    return Response.json(quote({ tour, riders: participants, singleRooms, transfer }, (await getPricing()).settings, toLang(body?.lang)));
   } catch (e) {
     const msg = e instanceof BookingError ? e.message : t(toLang(body?.lang)).err.invalid;
     return Response.json({ error: msg }, { status: 400 });

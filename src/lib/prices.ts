@@ -28,7 +28,7 @@ export function applyOverrides(p: PriceOverrides | undefined): Pricing {
   };
 }
 
-export const getPricing = (): Pricing => read((db) => applyOverrides(db.prices));
+export const getPricing = (fresh = false): Promise<Pricing> => read((db) => applyOverrides(db.prices), { fresh });
 
 /** Cijeli euro, 0–20.000. Vraća null ako vrijednost nije ispravna. */
 const euro = (v: unknown): number | null => {
@@ -38,7 +38,7 @@ const euro = (v: unknown): number | null => {
   return n >= 0 && n <= 20_000 ? n : null;
 };
 
-export function savePricing(get: (k: string) => unknown): 'ok' | 'price_invalid' {
+export async function savePricing(get: (k: string) => unknown): Promise<'ok' | 'price_invalid'> {
   const next: PriceOverrides = { tours: {} };
   for (const t of seedTours) {
     const own = euro(get(`t${t.id}_own`));
@@ -52,7 +52,7 @@ export function savePricing(get: (k: string) => unknown): 'ok' | 'price_invalid'
     next[k] = v;
   }
   next.updatedAt = new Date().toISOString();
-  tx((db) => {
+  await tx((db) => {
     db.prices = next;
   });
   return 'ok';

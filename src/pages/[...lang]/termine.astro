@@ -10,12 +10,13 @@ const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const T = t(lang);
 const L = T.termine;
-const season = seasonLabel();
+const season = await seasonLabel();
+const deposit = (await getPricing()).settings.depositAmount;
 
 const tr = Number(Astro.url.searchParams.get('tour'));
 const tour = tr === 5 || tr === 8 ? tr : undefined;
 const onlyFree = Astro.url.searchParams.get('frei') === '1';
-let deps = listDepartures({ tour, lang });
+let deps = await listDepartures({ tour, lang });
 if (onlyFree) deps = deps.filter((d) => d.status === 'free' || d.status === 'few');
 
 const months = new Map<string, typeof deps>();
@@ -34,7 +35,7 @@ const chip = (active: boolean) => `rounded-full px-4 py-1.5 text-sm font-semibol
 ---
 
 <Base title={T.meta.termineTitle(season)} lang={lang}>
-  <PageHero eyebrow={L.eyebrow(season)} title={L.h1} intro={L.intro(getPricing().settings.depositAmount)} />
+  <PageHero eyebrow={L.eyebrow(season)} title={L.h1} intro={L.intro(deposit)} />
 
   <section class="wrap py-8">
     <div class="mb-6 flex flex-wrap gap-2">

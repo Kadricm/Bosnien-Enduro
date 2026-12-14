@@ -9,7 +9,7 @@ const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const T = t(lang);
 const W = T.wizard;
-const { settings, tours } = getPricing();
+const { settings, tours } = await getPricing();
 
 const cardEnabled = cardProvider() !== 'off';
 // Texte für das Client-Script; Funktionen als Vorlagen mit {0},{1},{2}

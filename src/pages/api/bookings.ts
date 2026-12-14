@@ -13,11 +13,11 @@ export const POST: APIRoute = async ({ request }) => {
   }
   const p = prefix(toLang(body?.lang));
   try {
-    const booking = createBooking(parseBookingRequest(body));
+    const booking = await createBooking(await parseBookingRequest(body));
     const q = `ref=${encodeURIComponent(booking.ref)}&token=${booking.token}`;
 
     if (booking.paymentMethod === 'bank') {
-      const dep = read((db) => db.departures.find((d) => d.code === booking.departureCode)!);
+      const dep = await read((db) => db.departures.find((d) => d.code === booking.departureCode)!);
       await mailBankInstructions(booking, dep);
       await mailAdmin('Neue Buchung (Überweisung ausstehend)', booking, dep);
       return Response.json({ ref: booking.ref, redirect: `${p}/buchen/bestaetigung?${q}` });

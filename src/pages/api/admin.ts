@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { isAdmin, setFlash } from '../../lib/auth';
 import { savePricing } from '../../lib/prices';
 import { saveBank } from '../../lib/bank';
-import { findBooking, tx } from '../../lib/db';
+import { findBooking, read, tx } from '../../lib/db';
 import { handlePaid } from '../../lib/onPaid';
 import { BookingError } from '../../lib/booking';
 import { addDeparture, copySeason, deleteDeparture, manualBooking } from '../../lib/admin';
@@ -21,12 +21,12 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
 
   switch (action) {
     case 'mark_paid': {
-      const b = tx((db) => findBooking(db, ref));
+      const b = await read((db) => findBooking(db, ref), { fresh: true });
       if (b && b.paymentStatus !== 'paid') await handlePaid(ref, `bank-${now}`, b.quote.deposit, 'bank');
       break;
     }
     case 'cancel':
-      tx((db) => {
+      await tx((db) => {
         const b = findBooking(db, ref);
         if (b && b.status !== 'cancelled') {
           b.status = 'cancelled';
@@ -36,7 +36,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       });
       break;
     case 'extend':
-      tx((db) => {
+      await tx((db) => {
         const b = findBooking(db, ref);
         if (b && (b.status === 'pending_payment' || b.status === 'expired')) {
           b.status = 'pending_payment';
@@ -46,20 +46,20 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       });
       break;
     case 'clear_flag':
-      tx((db) => {
+      await tx((db) => {
         const b = findBooking(db, ref);
         if (b) b.needsAttention = null;
       });
       break;
     case 'dep_status':
-      tx((db) => {
+      await tx((db) => {
         const d = db.departures.find((x) => x.code === code);
         const v = String(f.get('value'));
         if (d) d.manualStatus = v === 'closed' || v === 'full' ? v : null;
       });
       break;
     case 'dep_capacity':
-      tx((db) => {
+      await tx((db) => {
         const d = db.departures.find((x) => x.code === code);
         const p = Math.floor(Number(f.get('places')));
         const r = Math.floor(Number(f.get('rental')));
@@ -67,23 +67,23 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       });
       break;
     case 'dep_add':
-      msg = addDeparture({ code: str('code', 10), start: str('start', 10), end: str('end', 10), tours: f.getAll('tours').map(Number), places: num('places'), rental: num('rental') });
+      msg = await addDeparture({ code: str('code', 10), start: str('start', 10), end: str('end', 10), tours: f.getAll('tours').map(Number), places: num('places'), rental: num('rental') });
       break;
     case 'dep_delete':
-      msg = deleteDeparture(code);
+      msg = await deleteDeparture(code);
       break;
     case 'copy_season':
-      msg = `copied:${copySeason(Math.floor(num('year')))}`;
+      msg = `copied:${await copySeason(Math.floor(num('year')))}`;
       break;
     case 'set_prices':
-      msg = savePricing((k) => f.get(k));
+      msg = await savePricing((k) => f.get(k));
       break;
     case 'set_bank':
-      msg = saveBank((k) => f.get(k));
+      msg = await saveBank((k) => f.get(k));
       break;
     case 'manual_booking':
       try {
-        const b = manualBooking({
+        const b = await manualBooking({
           departureCode: str('code', 10),
           tourId: num('tourId'),
           own: num('own'),

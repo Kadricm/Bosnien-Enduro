@@ -10,7 +10,7 @@ export const POST: APIRoute = async ({ request }) => {
   const persons = Math.max(1, Math.min(MAX_PERSONS, Math.floor(Number(b?.persons) || 1)));
   const departureCode = String(b?.departureCode ?? '').slice(0, 10);
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ error: t(toLang(b?.lang)).err.waitlist }, { status: 400 });
-  const ok = tx((db) => {
+  const ok = await tx((db) => {
     if (!db.departures.some((d) => d.code === departureCode)) return false;
     db.waitlist.push({ departureCode, name, email, persons, createdAt: new Date().toISOString() });
     return true;

@@ -34,12 +34,12 @@ const qView = Astro.url.searchParams.get('view') as View;
 const view: View = VIEWS.includes(qView) ? qView : 'bookings';
 const filter = Astro.url.searchParams.get('status') ?? 'active';
 
-const allDeps = authed ? listDepartures() : [];
+const allDeps = authed ? await listDepartures({ fresh: true }) : [];
 const depYears = [...new Set(allDeps.map((d) => d.start.slice(0, 4)))];
 const year = depYears.includes(Astro.url.searchParams.get('y') ?? '') ? Astro.url.searchParams.get('y')! : depYears[0];
 const deps = allDeps.filter((d) => d.start.startsWith(year ?? ''));
 const all = authed
-  ? read((db) => ({ bookings: [...db.bookings].reverse(), waitlist: db.waitlist, years: [...new Set(db.departures.map((d) => Number(d.start.slice(0, 4))))].sort() }))
+  ? await read((db) => ({ bookings: [...db.bookings].reverse(), waitlist: db.waitlist, years: [...new Set(db.departures.map((d) => Number(d.start.slice(0, 4))))].sort() }), { fresh: true })
   : { bookings: [], waitlist: [], years: [] as number[] };
 const isActive = (s: string) => s === 'confirmed' || s === 'pending_payment';
 const bookings = all.bookings.filter((b) => (filter === 'all' ? true : filter === 'active' ? isActive(b.status) : b.status === filter));
@@ -81,8 +81,8 @@ const flash =
   : mKey && mKey in A.msg ? { ok: false, text: (A.msg as any)[mKey] as string }
   : null;
 const nextYear = all.years.length ? all.years[all.years.length - 1] : new Date().getFullYear();
-const pricing = authed ? getPricing() : null;
-const bank = authed ? getBank() : null;
+const pricing = authed ? await getPricing(true) : null;
+const bank = authed ? await getBank(true) : null;
 ---
 
 <Admin lang={lang} authed={authed}>

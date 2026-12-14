@@ -14,10 +14,10 @@ const p = prefix(lang);
 
 const ref = Astro.url.searchParams.get('ref') ?? '';
 const token = Astro.url.searchParams.get('token') ?? '';
-const b = getBooking(ref, token);
+const b = await getBooking(ref, token);
 if (!b) return new Response(T.err.notFound, { status: 404 });
-const dep = read((db) => db.departures.find((d) => d.code === b.departureCode)!);
-const bank = getBank();
+const dep = await read((db) => db.departures.find((d) => d.code === b.departureCode)!);
+const bank = await getBank();
 const q = `ref=${encodeURIComponent(ref)}&token=${token}`;
 const state = b.status === 'confirmed' ? 'confirmed' : b.status === 'pending_payment' ? (b.paymentMethod === 'bank' ? 'bank' : 'card') : 'expired';
 const money = (n: number) => eur(n, lang);

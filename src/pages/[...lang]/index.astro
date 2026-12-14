@@ -29,10 +29,10 @@ if (!lang) return new Response(null, { status: 404 });
 const T = t(lang);
 const Hm = T.home;
 const p = prefix(lang);
-const season = seasonLabel();
-const { tours, settings } = getPricing();
+const season = await seasonLabel();
+const { tours, settings } = await getPricing();
 
-const next = listDepartures({ lang }).filter((d) => d.status === 'free' || d.status === 'few').slice(0, 6);
+const next = (await listDepartures({ lang })).filter((d) => d.status === 'free' || d.status === 'few').slice(0, 6);
 const firstFree = next[0];
 
 const tourCards = [

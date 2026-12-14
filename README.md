@@ -64,11 +64,23 @@ Sigurnost: potpis forme je `SHA512(key + order_number + amount + currency)`. Pov
 
 **Bankovni transfer** radi odmah. Za njega upišeš `BANK_*` u env, a admin ručno klikne „Anzahlung erhalten“.
 
+## Baza (Supabase)
+
+Cijelo stanje (termini, rezervacije, lista čekanja, cijene, podaci za uplatu) je jedan JSON dokument u tabeli `public.app_state` s brojem verzije (`src/lib/db.ts`).
+- `tx()` čita stanje, primijeni izmjenu i upiše je samo ako se verzija nije promijenila (compare-and-swap). Ako je neko bio brži, izmjena se ponovi na svježim podacima. Zato ni dvije Vercel instance ne mogu prodati isto mjesto. Testirano: 30 istovremenih rezervacija za 20 mjesta preko dvije instance daje tačno 20 uspješnih i 10 odbijenih.
+- Funkcija u `tx()` mora biti sinhrona i smije mijenjati samo podatke (bez mailova), jer se može izvršiti više puta.
+- Javne stranice čitaju preko kratkog keša (≤ 1 s, `DB_READ_CACHE_MS`). Rezervacija, potvrda i admin uvijek čitaju svježe podatke.
+- Svaka prethodna verzija se čuva u `app_state_history` (zadnjih 500), pa je moguće vraćanje (SQL je u migraciji).
+- Bez `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY` koristi se JSON fajl kao ranije.
+
+Postavljanje:
+1. Supabase → SQL Editor → zalijepi `supabase/migrations/0001_app_state.sql` → Run.
+2. Vercel env: `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY` (Sensitive, Production + Preview). Ključ nikad ne ide u kod ni u browser.
+3. Prvi zahtjev sam napravi red s terminima iz `seed.ts` (bez demo rezervacija, osim uz `DEMO_BOOKINGS=1`).
+
 ## Prije produkcije (nije u demu)
 
-- **Baza:** `src/lib/db.ts` je JSON fajl. Na Vercelu je to `/tmp` posebno za svaku instancu, pa demo tamo **puca**: rezervacija napravljena na jednoj instanci može dati 404 na drugoj. Za link Dariju treba prvo Supabase.
-- Pri prelasku na Supabase provjera kapaciteta i upis rezervacije moraju biti **jedna Postgres transakcija** (RPC funkcija sa `SELECT … FOR UPDATE` na terminu). Inače dvije istovremene rezervacije mogu uzeti zadnje mjesto. To je glavni dio posla, a ostatak koda ide preko `tx()/read()` u `booking.ts`.
 - `RESEND_API_KEY` i verifikovana domena za mailove.
 - AGB/Haftungsausschluss/Datenschutz linkovi u koraku 4 (sada `#`).
 - Cijene i kapaciteti potvrđeni s Darijom 9.12.2026 (20 mjesta/motora, akontacija 400 €/os., transfer 40 €/os./smjer, oprema 20 €/dan, samo bankovna uplata). Otvoreno: oprema po danu vožnje ili po danu ture. Podatke za uplatu (Addiko) Dario upisuje sam u adminu.
-- Cijene iz admina žive u istoj bazi: dok je baza JSON u `/tmp` na Vercelu, izmjena cijena nije trajna. Nakon prelaska na Supabase jesu.
+- Supabase: pokrenuti migraciju i postaviti `SUPABASE_SERVICE_ROLE_KEY` (vidi „Baza (Supabase)“). Dok toga nema, izmjene u adminu na Vercelu nisu trajne.

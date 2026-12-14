@@ -14,14 +14,14 @@ import side5 from '../../../assets/images/huette-essen/koliba-vatra.jpg';
 import side8 from '../../../assets/images/gruppe/grupa-iznad-jezera.jpg';
 
 const lang = langFromParam(Astro.params.lang);
-const { settings, tours } = getPricing();
+const { settings, tours } = await getPricing();
 const tour = tours.find((x) => x.slug === Astro.params.tour);
 if (!lang || !tour) return new Response(null, { status: 404 });
 const T = t(lang);
 const C = content(lang).tours;
 const page = C[tour.id];
 const p = prefix(lang);
-const deps = listDepartures({ tour: tour.id, lang }).filter((d) => d.status === 'free' || d.status === 'few').slice(0, 5);
+const deps = (await listDepartures({ tour: tour.id, lang })).filter((d) => d.status === 'free' || d.status === 'few').slice(0, 5);
 ---
 
 <Base title={page.title} lang={lang} description={page.intro}>

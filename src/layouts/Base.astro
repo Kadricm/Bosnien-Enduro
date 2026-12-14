@@ -20,7 +20,8 @@ interface Props {
 const { title, lang, raiseFab = false, overlay = false } = Astro.props;
 const T = t(lang);
 const H = content(lang).header;
-const pr = getPricing();
+const pr = await getPricing();
+const season = await seasonLabel();
 const [t5, t8] = pr.tours;
 const description = Astro.props.description ?? T.meta.description;
 const p = prefix(lang);
@@ -71,7 +72,7 @@ const tours = [
       <div class="hidden border-b border-white/10 bg-ink text-xs text-white/70 transition-all duration-300 md:block group-data-[scrolled]/h:-mt-9 group-data-[overlay]/h:bg-transparent group-data-[scrolled]/h:opacity-0">
         <div class="wrap flex h-9 items-center justify-between gap-4">
           <p class="flex items-center gap-3">
-            <span>{H.location}</span><span class="text-white/30">|</span><span class="text-signal">{H.season(seasonLabel())}</span>
+            <span>{H.location}</span><span class="text-white/30">|</span><span class="text-signal">{H.season(season)}</span>
           </p>
           <div class="flex items-center gap-4">
             <a class="hover:text-white" href="tel:+436601877869">+43 660 1877869</a>

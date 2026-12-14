@@ -15,6 +15,7 @@ const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const C = content(lang).rental;
 // shortcut: KTM-Pressefotos (Rechte bei KTM) – durch eigene Fotos der Flotte ersetzen, sobald Dario sie schickt.
+const gearPerDay = (await getPricing()).settings.gearPerDay;
 const bikeImgs = [b2, b1, b3, b1];
 ---
 
@@ -45,7 +46,7 @@ const bikeImgs = [b2, b1, b3, b1];
       <div>
         <p class="eyebrow">{C.eyebrow}</p>
         <h2 class="mt-2 text-5xl font-bold">{C.gearH}</h2>
-        <p class="mt-4 text-white/80">{C.gearText(getPricing().settings.gearPerDay)}</p>
+        <p class="mt-4 text-white/80">{C.gearText(gearPerDay)}</p>
         <ul class="mt-6 flex flex-wrap gap-2">{C.gearItems.map((g) => <li class="rounded border border-white/20 px-3 py-1 text-sm">{g}</li>)}</ul>
         <a href={`${prefix(lang)}/buchen`} class="btn-primary mt-8">{C.cta}</a>
       </div>

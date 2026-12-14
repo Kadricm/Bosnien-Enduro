@@ -6,7 +6,7 @@ import { read, tx, type Participant } from './db';
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s));
 const isActive = (status: string) => status === 'confirmed' || status === 'pending_payment';
 
-export function addDeparture(f: { code: string; start: string; end: string; tours: number[]; places: number; rental: number }): 'ok' | 'dep_exists' | 'dep_invalid' {
+export async function addDeparture(f: { code: string; start: string; end: string; tours: number[]; places: number; rental: number }): Promise<'ok' | 'dep_exists' | 'dep_invalid'> {
   const tr = f.tours.filter((x): x is 5 | 8 => x === 5 || x === 8);
   if (!/^[A-Za-z0-9-]{1,10}$/.test(f.code) || !isDate(f.start) || !isDate(f.end) || f.end < f.start || !tr.length) return 'dep_invalid';
   if (!(f.places >= 0 && f.places <= 60 && f.rental >= 0 && f.rental <= 40)) return 'dep_invalid';
@@ -17,7 +17,7 @@ export function addDeparture(f: { code: string; start: string; end: string; tour
   });
 }
 
-export function deleteDeparture(code: string): 'ok' | 'dep_has_bookings' {
+export function deleteDeparture(code: string): Promise<'ok' | 'dep_has_bookings'> {
   return tx((db) => {
     if (db.bookings.some((b) => b.departureCode === code && isActive(b.status))) return 'dep_has_bookings';
     db.departures = db.departures.filter((d) => d.code !== code);
@@ -28,7 +28,7 @@ export function deleteDeparture(code: string): 'ok' | 'dep_has_bookings' {
 const shift364 = (iso: string) => new Date(Date.parse(iso + 'T12:00:00Z') + 364 * 86_400_000).toISOString().slice(0, 10);
 
 /** Copies all dates of `year` into year+1: +52 weeks (same weekday), code 7xx → 8xx. Skips existing codes. */
-export function copySeason(year: number): number {
+export function copySeason(year: number): Promise<number> {
   const digit = String((year + 1) % 10);
   return tx((db) => {
     let n = 0;
@@ -43,7 +43,7 @@ export function copySeason(year: number): number {
 }
 
 /** Phone/WhatsApp booking: same capacity checks as online, no deadline, no mails. */
-export function manualBooking(f: {
+export async function manualBooking(f: {
   departureCode: string;
   tourId: number;
   own: number;
@@ -71,7 +71,7 @@ export function manualBooking(f: {
     gearSize: null,
     level: 'fortgeschritten',
   }));
-  const booking = createBooking({
+  const booking = await createBooking({
     departureCode: f.departureCode,
     tourId,
     participants,
@@ -83,7 +83,7 @@ export function manualBooking(f: {
     paymentMethod: 'manual',
     locale: 'de',
   });
-  if (f.paid) markPaid(booking.ref, `manual-${booking.ref}`, booking.quote.deposit, 'manual');
+  if (f.paid) await markPaid(booking.ref, `manual-${booking.ref}`, booking.quote.deposit, 'manual');
   return booking;
 }
 
@@ -92,8 +92,8 @@ export function manualBooking(f: {
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/^(=|@|[+-](?![\d\s]))/, "'$1").replace(/"/g, '""')}"`;
 
 /** Participant list for one date (hotel, bikes, gear, transfer). Excel-friendly: BOM + ";". */
-export function exportCsv(code: string): string {
-  const rows = read((db) => db.bookings.filter((b) => b.departureCode === code && isActive(b.status)));
+export async function exportCsv(code: string): Promise<string> {
+  const rows = await read((db) => db.bookings.filter((b) => b.departureCode === code && isActive(b.status)));
   const head = ['Buchung', 'Status', 'Tour', 'Vorname', 'Nachname', 'Geburtsdatum', 'Motorrad', 'Modell', 'Ausrüstung', 'Größe', 'Level', 'Kontakt', 'Telefon', 'E-Mail', 'EZ (Buchung)', 'Transfer', 'Notiz', 'Anzahlung bezahlt', 'Rest bar'];
   const lines = [head];
   for (const b of rows)

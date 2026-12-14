@@ -9,7 +9,7 @@ export const GET: APIRoute = async ({ url, redirect }) => {
   if (cardProvider() !== 'mock') return new Response('Not found', { status: 404 });
   const ref = url.searchParams.get('ref') ?? '';
   const token = url.searchParams.get('token') ?? '';
-  const b = getBooking(ref, token);
+  const b = await getBooking(ref, token);
   if (!b) return new Response('Buchung nicht gefunden', { status: 404 });
   const q = `ref=${encodeURIComponent(ref)}&token=${token}`;
   const p = prefix(b.locale ?? 'de');
