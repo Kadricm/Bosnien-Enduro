@@ -25,12 +25,6 @@ export interface Quote {
   balance: number;
 }
 
-export function transferPrice(settings: Settings, persons: number): number {
-  const tier = settings.transferTiers.find((t) => persons >= t.min && persons <= t.max);
-  // Grupe veće od zadnjeg razreda: najveći razred (admin može korigovati ručno).
-  return tier ? tier.price : settings.transferTiers[settings.transferTiers.length - 1].price;
-}
-
 export function quote(input: QuoteInput, settings: Settings, lang: Lang = 'de'): Quote {
   const { tour, riders } = input;
   const P = t(lang).price;
@@ -48,8 +42,8 @@ export function quote(input: QuoteInput, settings: Settings, lang: Lang = 'de'):
 
   const legs = (input.transfer.arrival ? 1 : 0) + (input.transfer.departure ? 1 : 0);
   if (legs) {
-    const p = transferPrice(settings, riders.length);
-    lines.push({ label: P.transfer(legs, riders.length), amount: legs * p });
+    const p = settings.transferPerPersonPerLeg;
+    lines.push({ label: P.transfer(legs, riders.length, p), amount: legs * riders.length * p });
   }
 
   const total = lines.reduce((s, l) => s + l.amount, 0);

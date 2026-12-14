@@ -51,7 +51,7 @@ ok(d['705'].status === 'full', '705 is full (manual)');
 
 // 2. Preis
 const q = await j(await post('/api/quote', { tourId: 8, participants: [{ bike: 'own' }, { bike: 'rental' }], singleRooms: 1, transfer: {} }));
-ok(q.total === 2190 && q.deposit === 100, `quote example = ${q.total} € / deposit ${q.deposit} €`);
+ok(q.total === 2190 && q.deposit === 800, `quote example = ${q.total} € / deposit ${q.deposit} €`);
 
 // 3. Validierung
 let r = await post('/api/bookings', booking('701', 5, [rider()], { consents: { agb: true } }));
@@ -73,7 +73,7 @@ const card = await j(r);
 ok(r.status === 200 && card.redirect.startsWith('/buchen/bezahlen'), `card booking ${card.ref} → ${card.redirect?.split('?')[0]}`);
 let db = JSON.parse(fs.readFileSync(DB, 'utf8'));
 let bk = db.bookings.find((b) => b.ref === card.ref);
-ok(bk.quote.total === 2050 && bk.quote.deposit === 100, `server price used (total ${bk.quote.total} €), client price ignored`);
+ok(bk.quote.total === 2050 && bk.quote.deposit === 800, `server price used (total ${bk.quote.total} €), client price ignored`);
 d = await deps();
 ok(d['708'].freePlaces === 1, `hold counts: 708 now ${d['708'].label}`);
 
@@ -147,7 +147,11 @@ ok(db.bookings.find((b) => b.ref === bank.ref).status === 'confirmed', 'bank boo
 const adminPage = await (await fetch(BASE + '/admin?status=all&alang=de', { headers: { Cookie: cookie } })).text();
 ok(adminPage.includes(bank.ref) && adminPage.includes('Achtung'), 'admin page lists bookings + attention box');
 const adm = (body) => fetch(BASE + '/api/admin', { method: 'POST', headers: { Origin: BASE, Cookie: cookie }, body: new URLSearchParams(body), redirect: 'manual' });
-const msgOf = (r) => new URL(r.headers.get('location'), BASE).searchParams.get('msg');
+// Rückmeldung kommt als kurzlebiges Cookie be_flash (nicht mehr in der URL)
+const msgOf = (r) => {
+  const m = (r.headers.get('set-cookie') || '').match(/be_flash=([^;]*)/);
+  return m ? decodeURIComponent(m[1]) : null;
+};
 const bsPage = await (await fetch(BASE + '/admin?alang=bs', { headers: { Cookie: cookie } })).text();
 ok(bsPage.includes('Rezervacije') && bsPage.includes('Ručna rezervacija'), 'admin in Bosnian');
 ok((await (await fetch(BASE + '/admin?alang=en', { headers: { Cookie: cookie } })).text()).includes('Manual booking'), 'admin in English');
@@ -162,7 +166,7 @@ ok(d['714'].freePlaces === free714 - 3, `manual booking takes 3 places (${free71
 db = JSON.parse(fs.readFileSync(DB, 'utf8'));
 const man = db.bookings.find((b) => b.ref === msgOf(r).split(':')[1]);
 ok(man.status === 'confirmed' && man.expiresAt === null && man.paymentMethod === 'manual', 'manual booking confirmed, no expiry');
-r = await adm({ action: 'manual_booking', code: '714', tourId: '8', own: '17', rental: '0', firstName: 'Zu', lastName: 'Viel' });
+r = await adm({ action: 'manual_booking', code: '714', tourId: '8', own: '20', rental: '0', firstName: 'Zu', lastName: 'Viel' });
 ok(/^err:/.test(msgOf(r)), `manual overbooking refused → ${msgOf(r)}`);
 
 // CSV-Export
@@ -184,6 +188,30 @@ r = await adm({ action: 'copy_season', year: '2027' });
 d = await deps();
 ok(msgOf(r) === 'copied:31' && d['801']?.start === '2028-04-05' && d['801'].status === 'free', `copy season 2027 → 2028 (${msgOf(r)}, 801 starts ${d['801']?.start})`);
 ok(msgOf(await adm({ action: 'copy_season', year: '2027' })) === 'copied:0', 'copying twice adds nothing');
+
+// Preise im Admin ändern
+const priceForm = { action: 'set_prices', t5_own: '650', t5_rental: '880', t8_own: '900', t8_rental: '1250', singleRoomPerNight: '20', gearPerDay: '20', transferPerPersonPerLeg: '40', depositAmount: '300' };
+r = await adm(priceForm);
+ok(msgOf(r) === 'ok', `set prices → ${msgOf(r)}`);
+let q2 = await j(await post('/api/quote', { tourId: 8, participants: [{ bike: 'own' }], singleRooms: 0, transfer: {} }));
+ok(q2.total === 900 && q2.deposit === 300, `new prices used in quote (${q2.total} € / ${q2.deposit} €)`);
+const t8page = await (await fetch(BASE + '/touren/8-tage-enduro-tour')).text();
+ok(t8page.includes('900') && t8page.includes('300 € Anzahlung'), 'tour page + header show new prices');
+ok(msgOf(await adm({ ...priceForm, t8_own: 'abc' })) === 'price_invalid', 'invalid price refused');
+ok(msgOf(await adm({ ...priceForm, t8_own: '0' })) === 'price_invalid', 'zero tour price refused');
+r = await adm({ ...priceForm, t8_own: '850', t8_rental: '1200', depositAmount: '400' });
+q2 = await j(await post('/api/quote', { tourId: 8, participants: [{ bike: 'own' }], singleRooms: 0, transfer: {} }));
+ok(q2.total === 850 && q2.deposit === 400, 'prices restored');
+const pricesPage = await (await fetch(BASE + '/admin?view=prices&alang=bs', { headers: { Cookie: cookie } })).text();
+ok(pricesPage.includes('Sačuvaj cijene') && pricesPage.includes('value="1200"'), 'admin prices view renders');
+ok((await fetch(BASE + '/admin?msg=err:Fake', { headers: { Cookie: cookie } }).then((x) => x.text())).includes('Fake') === false, 'no text injection via ?msg=');
+r = await fetch(BASE + '/admin');
+ok(r.headers.get('x-frame-options') === 'DENY' && r.headers.get('cache-control') === 'no-store', 'admin security headers');
+
+// Brute-Force-Sperre (nach 5 Fehlversuchen auch richtiges Passwort gesperrt)
+for (let i = 0; i < 5; i++) await fetch(BASE + '/admin', { method: 'POST', headers: { Origin: BASE }, body: new URLSearchParams({ password: 'falsch' + i }), redirect: 'manual' });
+r = await fetch(BASE + '/admin', { method: 'POST', headers: { Origin: BASE }, body: new URLSearchParams({ password: 'demo' }), redirect: 'manual' });
+ok(!(r.headers.get('set-cookie') || '').includes('be_admin=') && (await r.text()).includes('15'), 'login locked after 5 wrong passwords');
 
 // 8. Monri (nur wenn Server mit PAYMENT_PROVIDER=monri läuft)
 if (MONRI_KEY) {

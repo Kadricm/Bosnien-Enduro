@@ -6,6 +6,7 @@ import { whatsapp } from '../lib/config';
 import { seasonLabel } from '../lib/departures';
 import { prefix, t, type Lang } from '../i18n';
 import { content, social } from '../content';
+import { getPricing } from '../lib/prices';
 
 interface Props {
   title: string;
@@ -19,6 +20,8 @@ interface Props {
 const { title, lang, raiseFab = false, overlay = false } = Astro.props;
 const T = t(lang);
 const H = content(lang).header;
+const pr = getPricing();
+const [t5, t8] = pr.tours;
 const description = Astro.props.description ?? T.meta.description;
 const p = prefix(lang);
 const wa = whatsapp();
@@ -40,8 +43,8 @@ const nav = [
   { href: '/galerie', label: H.gallery },
 ];
 const tours = [
-  { href: '/touren/5-tage-enduro-tour', label: H.tour5, sub: H.tour5sub },
-  { href: '/touren/8-tage-enduro-tour', label: H.tour8, sub: H.tour8sub },
+  { href: '/touren/5-tage-enduro-tour', label: H.tour5, sub: H.tour5sub(t5.priceOwnBike) },
+  { href: '/touren/8-tage-enduro-tour', label: H.tour8, sub: H.tour8sub(t8.priceOwnBike) },
 ];
 ---
 
@@ -126,7 +129,7 @@ const tours = [
           <div class="flex items-center gap-2">
             <a href={p + '/buchen'} class="hidden flex-col items-center rounded-md bg-signal px-5 py-1.5 text-ink shadow-[0_6px_20px_-6px_rgba(255,106,19,.7)] transition hover:-translate-y-0.5 hover:bg-signal-dark sm:flex">
               <span class="font-display text-lg leading-tight font-bold uppercase">{H.cta}</span>
-              <span class="text-[11px] leading-tight font-medium">{H.ctaSub}</span>
+              <span class="text-[11px] leading-tight font-medium">{H.ctaSub(pr.settings.depositAmount)}</span>
             </a>
             <a href={otherUrl} hreflang={other} class="rounded border border-white/25 px-2 py-1 text-xs font-semibold md:hidden" aria-label={T.nav.switchLabel}>{T.nav.switchCode}</a>
             <button type="button" id="menu-open" class="flex size-11 items-center justify-center rounded-md hover:bg-white/10 lg:hidden" aria-label={H.menu} aria-expanded="false" aria-controls="mobile-menu">

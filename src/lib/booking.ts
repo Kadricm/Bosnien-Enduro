@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { bikeModels, settings, tours } from '../data/seed';
+import { bikeModels, MAX_PERSONS, settings } from '../data/seed';
+import { getPricing } from './prices';
 import { availability } from './availability';
 import { findBooking, loads, nextRef, tx, read, type Booking, type Contact, type Participant } from './db';
 import { quote, type Quote } from './pricing';
@@ -31,10 +32,10 @@ export interface ParsedRequest {
 /** Validiert nur das, was für Preis/Verfügbarkeit nötig ist (für /api/quote). */
 export function parseQuoteInput(body: any) {
   const E = t(toLang(body?.lang)).err;
-  const tour = tours.find((t) => t.id === Number(body?.tourId));
+  const tour = getPricing().tours.find((t) => t.id === Number(body?.tourId));
   if (!tour) throw new BookingError(E.chooseTour);
   const riders = Array.isArray(body?.participants) ? body.participants : [];
-  if (riders.length < 1 || riders.length > 17) throw new BookingError(E.count);
+  if (riders.length < 1 || riders.length > MAX_PERSONS) throw new BookingError(E.count);
   const participants = riders.map((r: any) => ({ bike: r?.bike === 'rental' ? 'rental' : 'own', gear: r?.gear === true })) as {
     bike: 'own' | 'rental';
     gear: boolean;
@@ -101,8 +102,9 @@ export function parseBookingRequest(body: any): ParsedRequest {
 }
 
 export function computeQuote(req: Pick<ParsedRequest, 'tourId' | 'participants' | 'singleRooms' | 'transfer' | 'locale'>): Quote {
-  const tour = tours.find((t) => t.id === req.tourId)!;
-  return quote({ tour, riders: req.participants, singleRooms: req.singleRooms, transfer: req.transfer }, settings, req.locale);
+  const p = getPricing();
+  const tour = p.tours.find((t) => t.id === req.tourId)!;
+  return quote({ tour, riders: req.participants, singleRooms: req.singleRooms, transfer: req.transfer }, p.settings, req.locale);
 }
 
 /** Legt die Buchung als Reservierung (Hold) an. Preis + Kapazität werden hier am Server geprüft. */

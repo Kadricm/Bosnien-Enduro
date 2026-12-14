@@ -4,6 +4,7 @@ import DepartureRow from '../../components/DepartureRow.astro';
 import PageHero from '../../components/PageHero.astro';
 import { listDepartures, seasonLabel } from '../../lib/departures';
 import { langFromParam, prefix, t } from '../../i18n';
+import { getPricing } from '../../lib/prices';
 
 const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
@@ -33,7 +34,7 @@ const chip = (active: boolean) => `rounded-full px-4 py-1.5 text-sm font-semibol
 ---
 
 <Base title={T.meta.termineTitle(season)} lang={lang}>
-  <PageHero eyebrow={L.eyebrow(season)} title={L.h1} intro={L.intro} />
+  <PageHero eyebrow={L.eyebrow(season)} title={L.h1} intro={L.intro(getPricing().settings.depositAmount)} />
 
   <section class="wrap py-8">
     <div class="mb-6 flex flex-wrap gap-2">

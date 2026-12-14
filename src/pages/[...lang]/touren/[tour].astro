@@ -4,7 +4,7 @@ import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
 import DepartureRow from '../../../components/DepartureRow.astro';
 import { listDepartures } from '../../../lib/departures';
-import { settings, tours } from '../../../data/seed';
+import { getPricing } from '../../../lib/prices';
 import { eur } from '../../../lib/format';
 import { langFromParam, prefix, t } from '../../../i18n';
 import { content } from '../../../content';
@@ -14,6 +14,7 @@ import side5 from '../../../assets/images/huette-essen/koliba-vatra.jpg';
 import side8 from '../../../assets/images/gruppe/grupa-iznad-jezera.jpg';
 
 const lang = langFromParam(Astro.params.lang);
+const { settings, tours } = getPricing();
 const tour = tours.find((x) => x.slug === Astro.params.tour);
 if (!lang || !tour) return new Response(null, { status: 404 });
 const T = t(lang);
@@ -71,7 +72,7 @@ const deps = listDepartures({ tour: tour.id, lang }).filter((d) => d.status === 
         <ul class="mt-3 space-y-2 text-sm text-ink/80">
           <li>{C.single(settings.singleRoomPerNight)}</li>
           <li>{C.gear(settings.gearPerDay)}</li>
-          <li>{C.transfer}</li>
+          <li>{C.transfer(settings.transferPerPersonPerLeg)}</li>
         </ul>
       </div>
     </div>

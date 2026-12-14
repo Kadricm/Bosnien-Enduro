@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { bikeModels, settings, tours } from '../../../data/seed';
+import { bikeModels } from '../../../data/seed';
+import { getPricing } from '../../../lib/prices';
 import { cardProvider } from '../../../lib/config';
 import { COUNTRIES, langFromParam, t } from '../../../i18n';
 
@@ -8,6 +9,7 @@ const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const T = t(lang);
 const W = T.wizard;
+const { settings, tours } = getPricing();
 
 const cardEnabled = cardProvider() !== 'off';
 // Texte für das Client-Script; Funktionen als Vorlagen mit {0},{1},{2}
@@ -295,7 +297,7 @@ const linkCls = 'underline';
   const blankRider = (): Rider => ({ firstName: '', lastName: '', birthDate: '', bike: 'own', bikeModel: cfg.bikeModels[0], gear: false, gearSize: 'L', level: 'fortgeschritten' });
   function setupCount() {
     const d = currentDep();
-    const max = Math.max(1, Math.min(17, d?.freePlaces ?? 1));
+    const max = Math.max(1, Math.min(20, d?.freePlaces ?? 1));
     if (!state.riders.length) state.riders = [blankRider()];
     if (state.riders.length > max) state.riders = state.riders.slice(0, max);
     $('count').innerHTML = Array.from({ length: max }, (_, i) => `<option ${i + 1 === state.riders.length ? 'selected' : ''}>${i + 1}</option>`).join('');

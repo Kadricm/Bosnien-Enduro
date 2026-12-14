@@ -1,4 +1,4 @@
-// Seed podaci iz plana §13. ⚠️ vrijednosti označene TODO treba potvrditi s Darijom.
+// Početni podaci (cijene, termini, kapaciteti). Cijene se mogu mijenjati u adminu (src/lib/prices.ts).
 
 export type TourSlug = '5-tage-enduro-tour' | '8-tage-enduro-tour';
 
@@ -26,7 +26,7 @@ export interface Departure {
 export interface Settings {
   singleRoomPerNight: number;
   gearPerDay: number;
-  transferTiers: { min: number; max: number; price: number }[];
+  transferPerPersonPerLeg: number;
   transferAirports: string[];
   depositMode: 'per_booking' | 'per_person';
   depositAmount: number;
@@ -36,29 +36,26 @@ export interface Settings {
 
 export const tours: Tour[] = [
   { id: 5, slug: '5-tage-enduro-tour', name: '5-Tages-Tour', days: 5, nights: 4, ridingDays: 3, priceOwnBike: 650, priceRentalBike: 880 },
-  // TODO(confirm-with-client): 850/1.200 € ili 650/980 €
+  // 8 dana: potvrđeno (Dario, 9.12.2026). TODO(confirm-with-client): cijena 5-dnevne ture
   { id: 8, slug: '8-tage-enduro-tour', name: '8-Tages-Tour', days: 8, nights: 7, ridingDays: 5, priceOwnBike: 850, priceRentalBike: 1200 },
 ];
 
 export const settings: Settings = {
-  singleRoomPerNight: 20, // TODO(confirm-with-client): 13 / 15 / 20 €
-  gearPerDay: 15, // TODO(confirm-with-client): je li oprema uključena u najam motora?
-  transferTiers: [
-    { min: 1, max: 3, price: 250 },
-    { min: 4, max: 8, price: 400 },
-    { min: 9, max: 17, price: 800 },
-  ], // TODO(confirm-with-client): po smjeru ili povratno? Računamo po smjeru.
+  singleRoomPerNight: 20, // potvrđeno 9.12.2026
+  gearPerDay: 20, // posebno se plaća, nije uključeno u najam motora (9.12.2026). TODO: po danu vožnje ili po danu ture?
+  transferPerPersonPerLeg: 40, // 40 € po osobi i smjeru, povratno 80 € (9.12.2026)
   transferAirports: ['Sarajevo (SJJ)', 'Split (SPU)', 'Banja Luka (BNX)'],
-  depositMode: 'per_booking', // TODO(confirm-with-client): po rezervaciji ili po osobi
-  depositAmount: 100,
+  depositMode: 'per_person', // potvrđeno 9.12.2026
+  depositAmount: 400,
   holdMinutesCard: 20,
   holdDaysBank: 5,
 };
 
 export const bikeModels = ['KTM 350 EXC-F', 'KTM 450 EXC-F', 'KTM 250 EXC TPI', 'KTM Freeride 250 F'];
 
-const DEFAULT_PLACES = 17; // TODO(confirm-with-client)
-const DEFAULT_RENTAL = 20; // TODO(confirm-with-client): 20 ili 24
+export const MAX_PERSONS = 20; // 20 motora za najam = max. 20 osoba po terminu (9.12.2026)
+const DEFAULT_PLACES = MAX_PERSONS;
+const DEFAULT_RENTAL = 20;
 
 const raw: [string, string, string, string, 'full' | null][] = [
   ['701', '2027-04-07', '2027-04-11', '5', null],

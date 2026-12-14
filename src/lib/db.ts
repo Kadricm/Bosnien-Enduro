@@ -74,6 +74,17 @@ interface DB {
   waitlist: WaitlistEntry[];
   seq: Record<string, number>;
   processedPayments: string[];
+  /** Cijene koje je admin promijenio (prazno = vrijednosti iz seed.ts). */
+  prices?: PriceOverrides;
+}
+
+export interface PriceOverrides {
+  tours?: Record<string, { own: number; rental: number }>;
+  singleRoomPerNight?: number;
+  gearPerDay?: number;
+  transferPerPersonPerLeg?: number;
+  depositAmount?: number;
+  updatedAt?: string;
 }
 
 const DIR = process.env.VERCEL ? '/tmp' : path.join(process.cwd(), 'data');
@@ -122,7 +133,7 @@ function seed(): DB {
   deps.find((d) => d.code === '715')!.capacityRentalBikes = 14;
   return {
     departures: deps,
-    bookings: [demoBooking('708', 14, 4, 'BE-2027-DEMO1'), demoBooking('715', 12, 12, 'BE-2027-DEMO2')],
+    bookings: [demoBooking('708', 17, 4, 'BE-2027-DEMO1'), demoBooking('715', 12, 12, 'BE-2027-DEMO2')],
     waitlist: [],
     seq: {},
     processedPayments: [],

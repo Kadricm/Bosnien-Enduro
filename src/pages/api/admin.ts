@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { isAdmin } from '../../lib/auth';
+import { isAdmin, setFlash } from '../../lib/auth';
+import { savePricing } from '../../lib/prices';
 import { findBooking, tx } from '../../lib/db';
 import { handlePaid } from '../../lib/onPaid';
 import { BookingError } from '../../lib/booking';
@@ -73,6 +74,9 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     case 'copy_season':
       msg = `copied:${copySeason(Math.floor(num('year')))}`;
       break;
+    case 'set_prices':
+      msg = savePricing((k) => f.get(k));
+      break;
     case 'manual_booking':
       try {
         const b = manualBooking({
@@ -97,7 +101,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   }
   const back = String(f.get('back') ?? '');
   const to = new URL(/^\/admin(\/|\?|$)/.test(back) ? back : '/admin', 'http://x');
-  if (msg) to.searchParams.set('msg', msg);
-  else to.searchParams.delete('msg');
+  to.searchParams.delete('msg');
+  setFlash(cookies, msg || 'ok');
   return redirect(to.pathname + to.search, 303);
 };

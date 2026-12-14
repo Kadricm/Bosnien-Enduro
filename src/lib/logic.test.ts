@@ -10,19 +10,25 @@ describe('pricing', () => {
   it('Beispiel aus dem Plan: 8 Tage, 1 eigenes + 1 Leih, 1 EZ = 2.190 €', () => {
     const q = quote({ tour: t8, riders: [{ bike: 'own', gear: false }, { bike: 'rental', gear: false }], singleRooms: 1, transfer: { arrival: false, departure: false } }, settings);
     expect(q.total).toBe(850 + 1200 + 7 * 20);
-    expect(q.deposit).toBe(100);
-    expect(q.balance).toBe(2090);
+    expect(q.deposit).toBe(800);
+    expect(q.balance).toBe(2190 - 800);
   });
 
-  it('Ausrüstung pro Fahrtag und Transfer pro Fahrt nach Gruppengröße', () => {
+  it('Ausrüstung 20 € pro Fahrtag, Transfer 40 € pro Person und Fahrt', () => {
     const riders = Array.from({ length: 4 }, () => ({ bike: 'own' as const, gear: true }));
     const q = quote({ tour: t5, riders, singleRooms: 0, transfer: { arrival: true, departure: true } }, settings);
-    expect(q.total).toBe(4 * 650 + 4 * 3 * 15 + 2 * 400);
+    expect(q.total).toBe(4 * 650 + 4 * 3 * 20 + 4 * 2 * 40);
   });
 
-  it('Anzahlung pro Person, wenn so eingestellt', () => {
-    const q = quote({ tour: t5, riders: [{ bike: 'own', gear: false }, { bike: 'own', gear: false }], singleRooms: 0, transfer: { arrival: false, departure: false } }, { ...settings, depositMode: 'per_person' });
-    expect(q.deposit).toBe(200);
+  it('Anzahlung 400 € pro Person', () => {
+    const q = quote({ tour: t5, riders: [{ bike: 'own', gear: false }, { bike: 'own', gear: false }], singleRooms: 0, transfer: { arrival: false, departure: false } }, settings);
+    expect(q.deposit).toBe(800);
+  });
+
+  it('Anzahlung nie höher als der Gesamtpreis', () => {
+    const q = quote({ tour: { ...t5, priceOwnBike: 300 }, riders: [{ bike: 'own', gear: false }], singleRooms: 0, transfer: { arrival: false, departure: false } }, settings);
+    expect(q.deposit).toBe(300);
+    expect(q.balance).toBe(0);
   });
 
   it('unter 200 € wird alles fällig', () => {

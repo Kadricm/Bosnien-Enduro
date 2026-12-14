@@ -1,5 +1,5 @@
 // Admin-only operations on dates and bookings. Callers must check isAdmin() first.
-import { tours } from '../data/seed';
+import { MAX_PERSONS, tours } from '../data/seed';
 import { BookingError, createBooking, markPaid } from './booking';
 import { read, tx, type Participant } from './db';
 
@@ -60,7 +60,7 @@ export function manualBooking(f: {
   const own = Math.max(0, Math.floor(f.own) || 0);
   const rental = Math.max(0, Math.floor(f.rental) || 0);
   const count = own + rental;
-  if (count < 1 || count > 17 || !f.firstName || !f.lastName) throw new BookingError('invalid');
+  if (count < 1 || count > MAX_PERSONS || !f.firstName || !f.lastName) throw new BookingError('invalid');
   const participants: Participant[] = Array.from({ length: count }, (_, i) => ({
     firstName: i === 0 ? f.firstName : `${f.firstName} +${i}`,
     lastName: f.lastName,

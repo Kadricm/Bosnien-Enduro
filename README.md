@@ -15,6 +15,8 @@ npm run e2e               # cijeli tok rezervacije protiv pokrenutog servera
 - `/` početna · `/termine` · `/buchen` wizard (5 koraka) · `/touren/5-tage-enduro-tour` · `/touren/8-tage-enduro-tour` · `/verleih` · `/hotel` · `/ueber-uns` · `/galerie` · `/admin` (lozinka iz `ADMIN_PASSWORD`, samo njemački)
 - **Engleski:** iste stranice pod `/en/...`. Tekstovi su u `src/i18n.ts` (UI, booking, mailovi) i `src/content.ts` (sadržaj stranica). Rezervacija pamti jezik, pa su plaćanje, potvrda i mailovi gostu na njegovom jeziku. Mailovi adminu su uvijek na njemačkom.
 - **Admin (`/admin`):** na bosanskom (default), njemačkom i engleskom, preklopnik BS/DE/EN gore desno. Tu se vode rezervacije, ručna rezervacija (telefon/WhatsApp, ista provjera kapaciteta, bez roka), novi termin, brisanje praznog termina, kopiranje sezone (+52 sedmice, šifre 7xx → 8xx) i Excel lista učesnika po terminu.
+- **Cijene (admin → Cijene):** cijene tura (vlastiti motor / najam), jednokrevetna soba, oprema po danu vožnje, transfer po osobi i smjeru i akontacija po osobi. Početne vrijednosti su u `src/data/seed.ts`, a izmjene iz admina se spremaju u bazu (`db.prices`, vidi `src/lib/prices.ts`). Postojeće rezervacije zadržavaju svoj obračun.
+- **Sigurnost admina:** login je zaključan bez `SESSION_SECRET`/`ADMIN_PASSWORD` u produkciji. Kolačić je httpOnly, SameSite=Strict i Secure. Promjena lozinke odjavljuje sve sesije. Nakon 5 pogrešnih lozinki prijava je zaključana 15 minuta po IP adresi (memorija po instanci). Poruke nakon akcija idu preko kratkotrajnog kolačića, ne kroz URL. Sigurnosna zaglavlja su u `src/middleware.ts`, a CSRF štiti Astro `checkOrigin` (default).
 - Godina sezone se ne upisuje ručno, nego se čita iz termina u bazi (`seasonLabel()`).
 - Demo podaci se prave sami u `data/db.json` (obriši folder za reset). Mailovi bez Resend ključa idu u `data/outbox/*.html`.
 
@@ -67,4 +69,5 @@ Sigurnost: potpis forme je `SHA512(key + order_number + amount + currency)`. Pov
 - Pri prelasku na Supabase provjera kapaciteta i upis rezervacije moraju biti **jedna Postgres transakcija** (RPC funkcija sa `SELECT … FOR UPDATE` na terminu). Inače dvije istovremene rezervacije mogu uzeti zadnje mjesto. To je glavni dio posla, a ostatak koda ide preko `tx()/read()` u `booking.ts`.
 - `RESEND_API_KEY` i verifikovana domena za mailove.
 - AGB/Haftungsausschluss/Datenschutz linkovi u koraku 4 (sada `#`).
-- Stavke `TODO(confirm-with-client)` u `src/data/seed.ts` (cijene, kapaciteti, transfer, akontacija).
+- Cijene i kapaciteti potvrđeni s Darijom 9.12.2026 (20 mjesta/motora, akontacija 400 €/os., transfer 40 €/os./smjer, oprema 20 €/dan, samo bankovna uplata). Otvoreno: oprema po danu vožnje ili po danu ture, Addiko IBAN/SWIFT (`BANK_*`).
+- Cijene iz admina žive u istoj bazi: dok je baza JSON u `/tmp` na Vercelu, izmjena cijena nije trajna. Nakon prelaska na Supabase jesu.

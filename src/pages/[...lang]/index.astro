@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import DepartureRow from '../../components/DepartureRow.astro';
 import { listDepartures, seasonLabel } from '../../lib/departures';
-import { tours, settings } from '../../data/seed';
+import { getPricing } from '../../lib/prices';
 import { fmtDate, eur } from '../../lib/format';
 import { langFromParam, prefix, t } from '../../i18n';
 
@@ -30,6 +30,7 @@ const T = t(lang);
 const Hm = T.home;
 const p = prefix(lang);
 const season = seasonLabel();
+const { tours, settings } = getPricing();
 
 const next = listDepartures({ lang }).filter((d) => d.status === 'free' || d.status === 'few').slice(0, 6);
 const firstFree = next[0];
