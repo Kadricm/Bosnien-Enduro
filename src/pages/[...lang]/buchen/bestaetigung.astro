@@ -2,7 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import { getBooking } from '../../../lib/booking';
 import { read } from '../../../lib/db';
-import { bankDetails } from '../../../lib/config';
+import { getBank } from '../../../lib/bank';
 import { eur, fmtDate } from '../../../lib/format';
 import { langFromParam, prefix, t } from '../../../i18n';
 
@@ -17,7 +17,7 @@ const token = Astro.url.searchParams.get('token') ?? '';
 const b = getBooking(ref, token);
 if (!b) return new Response(T.err.notFound, { status: 404 });
 const dep = read((db) => db.departures.find((d) => d.code === b.departureCode)!);
-const bank = bankDetails();
+const bank = getBank();
 const q = `ref=${encodeURIComponent(ref)}&token=${token}`;
 const state = b.status === 'confirmed' ? 'confirmed' : b.status === 'pending_payment' ? (b.paymentMethod === 'bank' ? 'bank' : 'card') : 'expired';
 const money = (n: number) => eur(n, lang);

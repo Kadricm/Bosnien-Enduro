@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { settings } from '../data/seed';
 import type { Booking } from './db';
-import { bankDetails, siteUrl } from './config';
+import { siteUrl } from './config';
+import { getBank } from './bank';
 import { fmtDate, eur } from './format';
 import { t, type Lang } from '../i18n';
 
@@ -59,7 +60,7 @@ export async function mailBankInstructions(b: Booking, dep: { start: string; end
   if (!b.contact.email) return; // manuelle Buchung ohne E-Mail
   const lang = langOf(b);
   const M = t(lang).mail;
-  const bank = bankDetails();
+  const bank = getBank();
   await safeSend(
     b.contact.email,
     M.bankSubject(b.ref),

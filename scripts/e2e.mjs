@@ -208,6 +208,19 @@ ok((await fetch(BASE + '/admin?msg=err:Fake', { headers: { Cookie: cookie } }).t
 r = await fetch(BASE + '/admin');
 ok(r.headers.get('x-frame-options') === 'DENY' && r.headers.get('cache-control') === 'no-store', 'admin security headers');
 
+// Bankdaten im Admin
+let adminHtml = await (await fetch(BASE + '/admin?alang=bs', { headers: { Cookie: cookie } })).text();
+ok(adminHtml.includes('privremeni IBAN'), 'warning while bank details are missing');
+const bankForm = { action: 'set_bank', holder: 'bosnien-endurotours', bankName: 'Addiko Bank d.d.', iban: 'BA39 1290 0794 0102 8494', swift: 'TESTBA22' };
+ok(msgOf(await adm({ ...bankForm, iban: 'BA39 1290 0794 0102 8495' })) === 'bank_invalid', 'IBAN with wrong checksum refused');
+ok(msgOf(await adm({ ...bankForm, swift: 'X1' })) === 'bank_invalid', 'invalid SWIFT refused');
+ok(msgOf(await adm(bankForm)) === 'ok', 'bank details saved');
+const fresh = await j(await post('/api/bookings', booking('702', 5, [rider()], { paymentMethod: 'bank' })));
+const bankPage2 = await (await fetch(BASE + fresh.redirect)).text();
+ok(bankPage2.includes('BA39 1290 0794 0102 8494') && bankPage2.includes('Addiko Bank d.d.') && bankPage2.includes('TESTBA22'), 'guest sees bank details from admin');
+adminHtml = await (await fetch(BASE + '/admin?alang=bs', { headers: { Cookie: cookie } })).text();
+ok(!adminHtml.includes('privremeni IBAN'), 'warning gone after saving');
+
 // Brute-Force-Sperre (nach 5 Fehlversuchen auch richtiges Passwort gesperrt)
 for (let i = 0; i < 5; i++) await fetch(BASE + '/admin', { method: 'POST', headers: { Origin: BASE }, body: new URLSearchParams({ password: 'falsch' + i }), redirect: 'manual' });
 r = await fetch(BASE + '/admin', { method: 'POST', headers: { Origin: BASE }, body: new URLSearchParams({ password: 'demo' }), redirect: 'manual' });

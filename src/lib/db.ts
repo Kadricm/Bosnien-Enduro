@@ -76,6 +76,15 @@ interface DB {
   processedPayments: string[];
   /** Cijene koje je admin promijenio (prazno = vrijednosti iz seed.ts). */
   prices?: PriceOverrides;
+  /** Podaci za uplatu akontacije, upisani u adminu (prazno = BANK_* iz ENV). */
+  bank?: BankAccount & { updatedAt: string };
+}
+
+export interface BankAccount {
+  holder: string;
+  name: string;
+  iban: string;
+  swift: string;
 }
 
 export interface PriceOverrides {

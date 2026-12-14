@@ -4,6 +4,7 @@ import { isAdmin, login, logout, takeFlash } from '../../lib/auth';
 import { listDepartures } from '../../lib/departures';
 import { read } from '../../lib/db';
 import { getPricing } from '../../lib/prices';
+import { getBank } from '../../lib/bank';
 import { eur, fmtDate } from '../../lib/format';
 import { adminLang, adminT } from '../../lib/adminI18n';
 
@@ -81,6 +82,7 @@ const flash =
   : null;
 const nextYear = all.years.length ? all.years[all.years.length - 1] : new Date().getFullYear();
 const pricing = authed ? getPricing() : null;
+const bank = authed ? getBank() : null;
 ---
 
 <Admin lang={lang} authed={authed}>
@@ -109,6 +111,10 @@ const pricing = authed ? getPricing() : null;
         </nav>
 
         {flash && <p class:list={['rounded-lg p-3 text-sm font-medium ring-1', flash.ok ? 'bg-ok/10 text-[#1f7a37] ring-ok/30' : 'bg-red-50 text-red-800 ring-red-200']} role="status">{flash.text}</p>}
+
+        {bank && !bank.configured && (
+          <a href="/admin?view=prices#bank" class="block rounded-lg bg-signal/10 p-3 text-sm font-semibold text-ink ring-1 ring-signal/40">⚠ {A.bk.missing}</a>
+        )}
 
         {attention.length > 0 && (
           <div class="card bg-red-50 ring-red-200">
@@ -374,6 +380,22 @@ const pricing = authed ? getPricing() : null;
               <label class="field">{A.pr.deposit}<span class="flex items-center gap-2"><input class="input" type="number" name="depositAmount" min="0" max="20000" step="1" value={pricing.settings.depositAmount} required /> €</span></label>
             </fieldset>
             <button class="btn-primary w-full sm:w-auto">{A.pr.save}</button>
+          </form>
+        )}
+
+        {view === 'prices' && bank && (
+          <form method="post" action="/api/admin" id="bank" class="card max-w-3xl space-y-3">
+            <input type="hidden" name="action" value="set_bank" /><input type="hidden" name="back" value={back} />
+            <h2 class="text-3xl font-bold">{A.bk.h}</h2>
+            <p class="text-sm text-ink/60">{A.bk.help}</p>
+            {bank.updatedAt && <p class="text-xs text-ink/50">{A.pr.updated(dt(bank.updatedAt))}</p>}
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="field">{A.bk.holder}<input class="input" name="holder" required maxlength="120" value={bank.configured ? bank.holder : ''} placeholder="bosnien-endurotours" /></label>
+              <label class="field">{A.bk.name}<input class="input" name="bankName" required maxlength="120" value={bank.configured ? bank.name : ''} placeholder="Addiko Bank d.d." /></label>
+              <label class="field">{A.bk.iban}<input class="input font-mono" name="iban" required maxlength="50" value={bank.configured ? bank.iban : ''} placeholder="BA39 …" autocomplete="off" /></label>
+              <label class="field">{A.bk.swift}<input class="input font-mono" name="swift" required maxlength="20" value={bank.configured ? bank.swift : ''} autocomplete="off" /></label>
+            </div>
+            <button class="btn-primary w-full sm:w-auto">{A.bk.save}</button>
           </form>
         )}
       </section>

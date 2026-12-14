@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { isAdmin, setFlash } from '../../lib/auth';
 import { savePricing } from '../../lib/prices';
+import { saveBank } from '../../lib/bank';
 import { findBooking, tx } from '../../lib/db';
 import { handlePaid } from '../../lib/onPaid';
 import { BookingError } from '../../lib/booking';
@@ -76,6 +77,9 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       break;
     case 'set_prices':
       msg = savePricing((k) => f.get(k));
+      break;
+    case 'set_bank':
+      msg = saveBank((k) => f.get(k));
       break;
     case 'manual_booking':
       try {
