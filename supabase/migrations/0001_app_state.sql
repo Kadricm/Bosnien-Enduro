@@ -38,6 +38,11 @@ drop trigger if exists app_state_history on public.app_state;
 create trigger app_state_history before update on public.app_state
   for each row execute function public.app_state_keep_history();
 
+-- Dozvole za server (service_role). Potrebno kad je u projektu isključen automatski grant
+-- novim tabelama. Upis u historiju radi trigger (security definer), pa insert tamo ne treba.
+grant select, insert, update on public.app_state to service_role;
+grant select on public.app_state_history to service_role;
+
 -- Vraćanje na neku verziju (primjer):
 --   update public.app_state set data = (select data from public.app_state_history where version = 123),
 --          version = version + 1, updated_at = now() where id = 1;
